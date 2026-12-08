@@ -1,7 +1,9 @@
 // StudentDB - student records system in C++
 #include <algorithm>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 using namespace std;
@@ -20,14 +22,50 @@ struct Student {
 
 vector<Student> students;
 
-void addStudent(int id, const string& name, vector<double> grades) {
-    students.push_back({id, name, grades});
+void save() {
+    ofstream out("studentdb.db");
+    for (auto& s : students) {
+        out << s.id << '|' << s.name << '|';
+        for (size_t i = 0; i < s.grades.size(); i++) {
+            if (i) out << ',';
+            out << s.grades[i];
+        }
+        out << '\n';
+    }
+}
+
+void load() {
+    ifstream in("studentdb.db");
+    if (!in) return;
+    string line;
+    while (getline(in, line)) {
+        if (line.empty()) continue;
+        stringstream ss(line);
+        string id, name, grades;
+        getline(ss, id, '|');
+        getline(ss, name, '|');
+        getline(ss, grades, '|');
+        if (id.empty() || name.empty()) continue;
+        Student s;
+        s.id = stoi(id);
+        s.name = name;
+        stringstream gs(grades);
+        string g;
+        while (getline(gs, g, ',')) if (!g.empty()) s.grades.push_back(stod(g));
+        students.push_back(s);
+    }
 }
 
 Student* findById(int id) {
     for (auto& s : students)
         if (s.id == id) return &s;
     return nullptr;
+}
+
+bool addStudent(int id, const string& name, vector<double> grades) {
+    if (findById(id)) return false;
+    students.push_back({id, name, grades});
+    return true;
 }
 
 bool removeStudent(int id) {
@@ -38,30 +76,76 @@ bool removeStudent(int id) {
     return true;
 }
 
-void report() {
-    cout << "ID   Name                 GPA\n";
-    cout << "-----------------------------\n";
-    double sum = 0;
-    for (auto& s : students) {
-        cout << s.id << " " << s.name;
-        cout << "  " << s.gpa() << "\n";
-        sum += s.gpa();
+string gradeList(const vector<double>& g) {
+    string s;
+    for (size_t i = 0; i < g.size(); i++) {
+        if (i) s += ' ';
+        ostringstream o;
+        o << fixed << setprecision(0) << g[i];
+        s += o.str();
     }
-    if (!students.empty())
-        cout << "Class average: " << sum / students.size() << "\n";
+    return s;
 }
 
-int main() {
-    addStudent(1, "Ahmed Sakr", {90, 85, 95});
-    addStudent(2, "Mona Ali", {78, 88, 84});
-    addStudent(3, "Omar Samy", {92, 91, 89});
-    report();
-    cout << "\nSearch id=2: " << (findById(2) ? "found " + findById(2)->name : "not found") << "\n";
-    removeStudent(3);
-    cout << "After removing id=3:\n";
-    report();
-    ofstream out("studentdb.db");
-    for (auto& s : students) out << s.id << '|' << s.name << '|' << s.gpa() << '\n';
-    cout << "Saved to studentdb.db\n";
+void report() {
+    if (students.empty()) { cout << "No students yet.\n"; return; }
+    cout << left << setw(6) << "ID" << setw(20) << "Name" << setw(14) << "Grades"
+         << right << setw(6) << "GPA" << "\n";
+    cout << "--------------------------------------------------\n";
+    double sum = 0;
+    for (auto& s : students) {
+        cout << left << setw(6) << s.id << setw(20) << s.name << setw(14) << gradeList(s.grades)
+             << right << setw(6) << fixed << setprecision(2) << s.gpa() << "\n";
+        sum += s.gpa();
+    }
+    cout << "--------------------------------------------------\n";
+    cout << "Students: " << students.size() << "   Class average: "
+         << fixed << setprecision(2) << sum / students.size() << "\n";
+}
+
+void help() {
+    cout << "StudentDB - student records\n"
+         << "Usage: ./studentdb <command> [arguments]\n\n"
+         << "  add <id> <name> <grades>   add a student, grades comma separated (90,85,95)\n"
+         << "  list                       the whole class as a table\n"
+         << "  search <id>                one student\n"
+         << "  remove <id>                remove a student\n"
+         << "  help                       this text\n\n"
+         << "A duplicate id is refused. Data is kept in studentdb.db.\n";
+}
+
+int main(int argc, char** argv) {
+    load();
+    if (argc < 2) { help(); return 0; }
+    string cmd = argv[1];
+    if (cmd == "help") { help(); return 0; }
+    if (cmd == "add") {
+        if (argc < 5) { cout << "Usage: add <id> <name> <grades>\n"; return 1; }
+        vector<double> g;
+        stringstream gs(argv[4]);
+        string part;
+        while (getline(gs, part, ',')) if (!part.empty()) g.push_back(stod(part));
+        if (!addStudent(stoi(argv[2]), argv[3], g))
+            cout << "Refused: id " << argv[2] << " already exists\n";
+        else
+            cout << "Added [" << argv[2] << "] " << argv[3] << "\n";
+    } else if (cmd == "list") {
+        report();
+    } else if (cmd == "search") {
+        if (argc < 3) { cout << "Usage: search <id>\n"; return 1; }
+        Student* s = findById(stoi(argv[2]));
+        if (!s) cout << "No student with id " << argv[2] << "\n";
+        else cout << "[" << s->id << "] " << s->name << "  grades: " << gradeList(s->grades)
+                  << "  GPA: " << fixed << setprecision(2) << s->gpa() << "\n";
+    } else if (cmd == "remove") {
+        if (argc < 3) { cout << "Usage: remove <id>\n"; return 1; }
+        if (removeStudent(stoi(argv[2]))) cout << "Removed [" << argv[2] << "]\n";
+        else cout << "No student with id " << argv[2] << "\n";
+    } else {
+        cout << "Unknown command: " << cmd << "\n";
+        help();
+        return 1;
+    }
+    save();
     return 0;
 }
