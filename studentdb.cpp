@@ -106,12 +106,14 @@ void report() {
 void help() {
     cout << "StudentDB - student records\n"
          << "Usage: ./studentdb <command> [arguments]\n\n"
-         << "  add <id> <name> <grades>   add a student, grades comma separated (90,85,95)\n"
-         << "  list                       the whole class as a table\n"
-         << "  search <id>                one student\n"
-         << "  remove <id>                remove a student\n"
-         << "  help                       this text\n\n"
-         << "A duplicate id is refused. Data is kept in studentdb.db.\n";
+         << "  add <id> <name> <grades>      add a student, grades comma separated (90,85,95)\n"
+         << "  list                          the whole class as a table\n"
+         << "  search <id>                   one student\n"
+         << "  update <id> <name> <grades>   change a student's name and grades\n"
+         << "  remove <id>                   remove a student\n"
+         << "  help                          this text\n\n"
+         << "Records are keyed by student id: a second add with an existing id is refused.\n"
+         << "Data is kept in studentdb.db.\n";
 }
 
 int main(int argc, char** argv) {
@@ -137,6 +139,18 @@ int main(int argc, char** argv) {
         if (!s) cout << "No student with id " << argv[2] << "\n";
         else cout << "[" << s->id << "] " << s->name << "  grades: " << gradeList(s->grades)
                   << "  GPA: " << fixed << setprecision(2) << s->gpa() << "\n";
+    } else if (cmd == "update") {
+        if (argc < 5) { cout << "Usage: update <id> <name> <grades>\n"; return 1; }
+        Student* s = findById(stoi(argv[2]));
+        if (!s) { cout << "No student with id " << argv[2] << "\n"; return 1; }
+        vector<double> g;
+        stringstream gs(argv[4]);
+        string part;
+        while (getline(gs, part, ',')) if (!part.empty()) g.push_back(stod(part));
+        s->name = argv[3];
+        s->grades = g;
+        cout << "Updated [" << s->id << "] " << s->name << "  grades: " << gradeList(s->grades)
+             << "  GPA: " << fixed << setprecision(2) << s->gpa() << "\n";
     } else if (cmd == "remove") {
         if (argc < 3) { cout << "Usage: remove <id>\n"; return 1; }
         if (removeStudent(stoi(argv[2]))) cout << "Removed [" << argv[2] << "]\n";
