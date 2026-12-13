@@ -69,6 +69,10 @@ Records are keyed by student id: a second `add` with an id that is already there
 
 No terms or semesters, no weighted categories, no import or export beyond the plain file, and one class per file.
 
+## Licence
+
+MIT, in [LICENSE](LICENSE).
+
 ## Author
 
 Ahmed Sakr - [GitHub](https://github.com/ahmedsaakr2007-arch) - [LinkedIn](https://www.linkedin.com/in/ahmed-sakr-b8b1473a2)
