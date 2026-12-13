@@ -69,9 +69,6 @@ Records are keyed by student id: a second `add` with an id that is already there
 
 No terms or semesters, no weighted categories, no import or export beyond the plain file, and one class per file.
 
-## Licence
-
-MIT, in [LICENSE](LICENSE).
 
 ## Author
 
