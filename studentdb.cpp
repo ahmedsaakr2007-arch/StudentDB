@@ -1,3 +1,4 @@
+#error "gate proof: this line must stop the build"
 // StudentDB - student records system in C++
 #include <algorithm>
 #include <fstream>
